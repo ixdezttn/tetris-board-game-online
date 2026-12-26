@@ -249,13 +249,18 @@ export default function App() {
     return room.playPiece;
   }, [room?.playPiece, me, useHold]);
 
-  // Keep col clamped within valid bounds for current piece & rotation
+  // Keep col clamped within valid bounds for current piece & rotation (or 1-wide White Block)
   useEffect(() => {
+    if (whiteMinoMode) {
+      const maxCol = BOARD_WIDTH - 1;
+      if (col > maxCol) setCol(maxCol);
+      return;
+    }
     if (!activeMainPiece) return;
     const { width } = getPieceDimensions(activeMainPiece, rotation);
     const maxCol = BOARD_WIDTH - width;
     if (col > maxCol) setCol(maxCol);
-  }, [activeMainPiece, rotation, col]);
+  }, [whiteMinoMode, activeMainPiece, rotation, col]);
 
   useEffect(() => {
     const { width } = getPieceDimensions(ojamaType, ojamaRotation);
@@ -403,11 +408,13 @@ export default function App() {
     socketRef.current?.emit('set_ready', { ready: !me.ready });
   };
 
-  const handleSubmitMove = useCallback(() => {
+  const handleSubmitMove = useCallback((overrideCol?: number) => {
     if (!room || room.phase !== 'PLAYING' || !me || me.submittedMove) return;
 
+    const targetCol = overrideCol !== undefined ? overrideCol : col;
+
     if (whiteMinoMode && room.ojamaEnabled && me.whiteMinosLeft > 0) {
-      const clampedWCol = Math.max(0, Math.min(BOARD_WIDTH - 1, col));
+      const clampedWCol = Math.max(0, Math.min(BOARD_WIDTH - 1, targetCol));
       const move: MoveSubmission = {
         useHold: false,
         col: 0,
@@ -422,7 +429,7 @@ export default function App() {
     }
 
     const clampedCol = activeMainPiece
-      ? Math.max(0, Math.min(BOARD_WIDTH - getPieceDimensions(activeMainPiece, rotation).width, col))
+      ? Math.max(0, Math.min(BOARD_WIDTH - getPieceDimensions(activeMainPiece, rotation).width, targetCol))
       : 0;
 
     const move: MoveSubmission = {
@@ -438,14 +445,15 @@ export default function App() {
     });
   }, [room, me, whiteMinoMode, col, activeMainPiece, rotation, useHold, showToast]);
 
-  const handleSubmitOjama = useCallback(() => {
+  const handleSubmitOjama = useCallback((overrideCol?: number) => {
     if (!isMyOjamaTurn || !room) return;
     if (room.ojamaPool[ojamaType] <= 0) {
       showToast('請選擇還有剩餘數量的干擾方塊');
       return;
     }
+    const targetCol = overrideCol !== undefined ? overrideCol : ojamaCol;
     const { width } = getPieceDimensions(ojamaType, ojamaRotation);
-    const clampedCol = Math.max(0, Math.min(BOARD_WIDTH - width, ojamaCol));
+    const clampedCol = Math.max(0, Math.min(BOARD_WIDTH - width, targetCol));
     const payload: OjamaSubmission = {
       ojamaType,
       col: clampedCol,
@@ -632,8 +640,8 @@ export default function App() {
                 onChange={(e) => setOjamaEnabled(e.target.value === 'on')}
                 title="選擇遊戲版本"
               >
-                <option value="on">正常版（含干擾＋白ミノ＋HOLD）</option>
-                <option value="off">傳統版（無干擾・無白ミノ・僅 HOLD）</option>
+                <option value="on">正常版（含干擾＋白方塊＋暫存）</option>
+                <option value="off">傳統版（無干擾・無白方塊・僅暫存）</option>
               </select>
             </div>
 
@@ -702,10 +710,10 @@ export default function App() {
                 <strong>連續滿列平方計分</strong>：相鄰的滿列越多倍數越高！1 列 <strong>1 分</strong>、連續 2 列 <strong>4 分</strong>、連續 3 列 <strong>9 分</strong>、連續 4 列 <strong>16 分</strong>（n²）。
               </li>
               <li>
-                <strong>★ 干擾方塊（オジャマミノ）</strong>：落下的方塊首次覆蓋盤面上的 <strong>★</strong> 格位時，可挑選一顆黑色干擾塊，<strong>自由指定形狀、旋轉與欄位</strong>投入對手盤面！
+                <strong>★ 黑色干擾方塊</strong>：落下的方塊首次覆蓋盤面上的 <strong>★</strong> 格位時，可挑選一顆黑色干擾塊，<strong>自由指定形狀、旋轉與欄位</strong>投入對手盤面！
               </li>
               <li>
-                <strong>兩種版本</strong>：<strong>正常版</strong>包含干擾方塊、2 顆 1×1 白ミノ（使用時取代當回合主方塊）與 <code>HOLD</code>；<strong>傳統版</strong>無干擾方塊與白ミノ，僅保留 <code>HOLD</code> 純粹比拼連列高分。
+                <strong>兩種版本</strong>：<strong>正常版</strong>包含干擾方塊、2 顆 1×1 白方塊（使用時取代當回合主方塊）與 <code>HOLD</code> 暫存；<strong>傳統版</strong>無干擾方塊與白方塊，僅保留 <code>HOLD</code> 暫存純粹比拼連列高分。
               </li>
               <li>
                 <strong>爆頂直接落敗</strong>：任何方塊超出頂部紅線即立即結束，爆頂方直接判負！
@@ -720,7 +728,7 @@ export default function App() {
         <div className="card lobby-box">
           <h2>等待對手加入</h2>
           <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            版本：{room.ojamaEnabled ? '正常版（含干擾＋白ミノ＋HOLD）' : '傳統版（無干擾・無白ミノ・僅 HOLD）'} ｜ 思考限時：
+            版本：{room.ojamaEnabled ? '正常版（含干擾＋白方塊＋HOLD）' : '傳統版（無干擾・無白方塊・僅 HOLD）'} ｜ 思考限時：
             {room.turnTimeSeconds > 0 ? `${room.turnTimeSeconds} 秒` : '不限時'}
           </div>
           <div style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>
@@ -847,6 +855,17 @@ export default function App() {
                       : 1;
                   setCol(Math.min(BOARD_WIDTH - w, Math.max(0, c)));
                 }}
+                onDoubleClickCol={(c) => {
+                  if (room.phase !== 'PLAYING' || me.submittedMove) return;
+                  const w = whiteMinoMode
+                    ? 1
+                    : activeMainPiece
+                      ? getPieceDimensions(activeMainPiece, rotation).width
+                      : 1;
+                  const clamped = Math.min(BOARD_WIDTH - w, Math.max(0, c));
+                  setCol(clamped);
+                  handleSubmitMove(clamped);
+                }}
                 onRightClick={() => {
                   if (room.phase === 'PLAYING' && !me.submittedMove && !whiteMinoMode && activeMainPiece) {
                     sound.rotate();
@@ -934,11 +953,11 @@ export default function App() {
                           setUseHold(false);
                           setWhiteMinoMode((w) => !w);
                         }}
-                        title="使用 1×1 白ミノ取代本回合方塊 (B)"
+                        title="使用 1×1 白方塊取代本回合方塊 (B)"
                       >
                         {whiteMinoMode
-                          ? '取消使用白ミノ'
-                          : `使用白ミノ ×${me.whiteMinosLeft}`}
+                          ? '取消使用白方塊'
+                          : `使用白方塊 ×${me.whiteMinosLeft}`}
                       </button>
                     )}
                   </div>
@@ -947,14 +966,14 @@ export default function App() {
                     className={`btn ${myPreviews.willOverflow ? 'btn-danger' : 'btn-primary'}`}
                     style={{ width: '100%', padding: '11px 16px', fontSize: 15 }}
                     disabled={me.submittedMove}
-                    onClick={handleSubmitMove}
+                    onClick={() => handleSubmitMove()}
                   >
                     {me.submittedMove
                       ? '已鎖定落子，等待對手...'
                       : myPreviews.willOverflow
                         ? '⚠️ 警告：此落點將會爆頂判負！'
                         : whiteMinoMode
-                          ? '確認使用白ミノ取代本回合方塊 (Space)'
+                          ? '確認使用白方塊取代本回合方塊 (Space)'
                           : isStoringIntoEmptyHold
                             ? '確認將方塊暫存至 HOLD（本回合跳過）'
                             : '鎖定落子 (Space)'}
@@ -1003,11 +1022,11 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Official MegaHouse HOLD & White Mino Card */}
+              {/* Official MegaHouse HOLD & White Block Card */}
               <div className="mh-hold-card">
                 {room.ojamaEnabled ? (
                   <>
-                    <div className="mh-hold-header">テトリミノ（白ミノ ×{me.whiteMinosLeft}）</div>
+                    <div className="mh-hold-header">單格白方塊（剩餘 ×{me.whiteMinosLeft}）</div>
                     <div className="mh-white-slots">
                       {[0, 1].map((idx) => (
                         <div key={idx} className="mh-small-white-slot">
@@ -1022,10 +1041,10 @@ export default function App() {
                   </>
                 ) : (
                   <div className="mh-hold-header" style={{ color: '#93c5fd', fontSize: 11 }}>
-                    傳統版無白ミノ
+                    傳統版無白方塊
                   </div>
                 )}
-                <div className="mh-hold-header" style={{ marginTop: 10 }}>HOLD</div>
+                <div className="mh-hold-header" style={{ marginTop: 10 }}>HOLD 暫存</div>
                 <div className="mh-white-window" style={{ minHeight: 62 }}>
                   <MiniPiece type={me.holdPiece} cellSize={14} />
                 </div>
@@ -1035,7 +1054,7 @@ export default function App() {
                 <div className="hub-card ojama-tray">
                   <div className="hub-title">
                     <span>
-                      <ShieldAlert size={13} style={{ verticalAlign: 'text-bottom' }} /> オジャマミノ（黑色干擾塊）
+                      <ShieldAlert size={13} style={{ verticalAlign: 'text-bottom' }} /> 黑色干擾方塊池
                     </span>
                     <span>
                       剩 {OJAMA_TYPES.reduce((s, t) => s + room.ojamaPool[t], 0)} / 16
@@ -1082,7 +1101,7 @@ export default function App() {
                           <RotateCw size={14} /> 旋轉干擾塊
                         </button>
                       </div>
-                      <button className="btn btn-danger" onClick={handleSubmitOjama}>
+                      <button className="btn btn-danger" onClick={() => handleSubmitOjama()}>
                         {ojamaPreview?.overflow
                           ? '💀 投擲干擾塊（將使對手爆頂！）'
                           : '💥 確認投擲干擾塊 (Space)'}
@@ -1093,8 +1112,8 @@ export default function App() {
               )}
 
               <div className="hub-card" style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-                <strong style={{ color: 'var(--text-main)', display: 'block', marginBottom: 4 }}>快捷鍵提示</strong>
-                ← / → 移動欄位 ｜ ↑ / R / 右鍵 旋轉 ｜ Space 鎖定 ｜ C 切換 HOLD ｜ B 放置白ミノ
+                <strong style={{ color: 'var(--text-main)', display: 'block', marginBottom: 4 }}>操作與快捷鍵</strong>
+                盤面雙擊 / Space 落子 ｜ 右鍵 / ↑ / R 旋轉 ｜ ← / → 移動 ｜ C 切換 HOLD ｜ B 使用白方塊
               </div>
             </aside>
 
@@ -1147,6 +1166,13 @@ export default function App() {
                     const w = getPieceDimensions(ojamaType, ojamaRotation).width;
                     setOjamaCol(Math.min(BOARD_WIDTH - w, Math.max(0, c)));
                   }}
+                  onDoubleClickCol={(c) => {
+                    if (!isMyOjamaTurn) return;
+                    const w = getPieceDimensions(ojamaType, ojamaRotation).width;
+                    const clamped = Math.min(BOARD_WIDTH - w, Math.max(0, c));
+                    setOjamaCol(clamped);
+                    handleSubmitOjama(clamped);
+                  }}
                   onRightClick={() => {
                     if (isMyOjamaTurn) {
                       sound.rotate();
@@ -1169,7 +1195,7 @@ export default function App() {
 
                 <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
                   HOLD：{opponent.holdPiece || '空'}
-                  {room.ojamaEnabled && ` ｜ 白ミノ剩餘：${opponent.whiteMinosLeft}`}
+                  {room.ojamaEnabled && ` ｜ 白方塊剩餘：${opponent.whiteMinosLeft}`}
                 </div>
                 {room.phase === 'AI_TURN' && room.aiShowcase?.pieceType === null && (
                   <div
@@ -1212,8 +1238,8 @@ export default function App() {
             <div style={{ color: 'var(--text-muted)', fontSize: 14 }}>
               {room.winner.reason === 'overflow' && '勝負原因：有玩家方塊超出頂部警戒線（爆頂判負）'}
               {room.winner.reason === 'score' && '勝負原因：23 回合結束，總分較高者獲勝'}
-              {room.winner.reason === 'tiebreaker_white' && '勝負原因：總分相同，剩餘白ミノ較多者獲勝'}
-              {room.winner.reason === 'tiebreaker_run' && '勝負原因：總分與白ミノ相同，最長連續滿列勝出'}
+              {room.winner.reason === 'tiebreaker_white' && '勝負原因：總分相同，剩餘白方塊較多者獲勝'}
+              {room.winner.reason === 'tiebreaker_run' && '勝負原因：總分與白方塊相同，最長連續滿列勝出'}
               {room.winner.reason === 'draw' && '雙方勢均力敵，完全平手！'}
               {room.winner.reason === 'solo_complete' && '恭喜完成全部 23 回合！'}
             </div>
@@ -1232,7 +1258,7 @@ export default function App() {
                     {p.score.total} <small style={{ fontSize: 13 }}>分</small>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                    {p.overflowed ? '💀 爆頂' : `完成 ${p.score.completedRows.length} 列`} ・ 剩餘白ミノ{' '}
+                    {p.overflowed ? '💀 爆頂' : `完成 ${p.score.completedRows.length} 列`} ・ 剩餘白方塊{' '}
                     {p.whiteMinosLeft}
                   </div>
                 </div>

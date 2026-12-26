@@ -373,9 +373,9 @@ export class RoomManager {
       room,
       room.ojamaEnabled
         ? room.mode === 'SOLO'
-          ? '對局開始（正常版・含白ミノ）！第 1 回合請選擇落點。'
+          ? '對局開始（正常版・含白方塊）！第 1 回合請選擇落點。'
           : `對局開始（正常版・盤面 ${room.starVariant}）！第 1 回合請選擇落點。`
-        : '對局開始（傳統版・無干擾無白ミノ）！第 1 回合請選擇落點。'
+        : '對局開始（傳統版・無干擾無白方塊）！第 1 回合請選擇落點。'
     );
   }
 
@@ -462,16 +462,16 @@ export class RoomManager {
     const isUsingWhiteMino = move.whiteMinoCol !== undefined && move.whiteMinoCol !== null;
     if (isUsingWhiteMino) {
       if (!room.ojamaEnabled) {
-        return { ok: false, error: '傳統版模式不可使用白ミノ' };
+        return { ok: false, error: '傳統版模式不可使用白方塊' };
       }
       if (player.whiteMinosLeft <= 0) {
-        return { ok: false, error: '沒有剩餘的白ミノ' };
+        return { ok: false, error: '沒有剩餘的白方塊' };
       }
       if (!Number.isInteger(move.whiteMinoCol) || move.whiteMinoCol! < 0 || move.whiteMinoCol! >= 8) {
-        return { ok: false, error: '白ミノ欄位無效' };
+        return { ok: false, error: '白方塊欄位無效' };
       }
       const wRes = applyDrop(player.board, player.triggeredStars, 'W', 0, move.whiteMinoCol!, 0, false);
-      if (!wRes.valid) return { ok: false, error: '白ミノ落點無效' };
+      if (!wRes.valid) return { ok: false, error: '白方塊落點無效' };
     } else {
       // Validate main piece drop if not storing into empty HOLD
       const isStoringIntoEmptyHold = move.useHold && player.holdPiece === null;
@@ -538,7 +538,7 @@ export class RoomManager {
         p.lastDropCells.push(...wRes.cells);
         totalNewStars += wRes.newlyTriggeredStars.length;
         if (wRes.overflow) p.overflowed = true;
-        events.push(`${p.name} 使用白ミノ取代本回合方塊`);
+        events.push(`${p.name} 使用白方塊取代本回合方塊`);
       }
     } else if (move.useHold && p.holdPiece === null) {
       // 2. Store into empty HOLD
@@ -634,7 +634,7 @@ export class RoomManager {
       stepIntervalMs,
     };
     room.lastEventMessage = isAiWhite
-      ? '🤖 輪到 AI 對手：使用白ミノ取代本回合方塊...'
+      ? '🤖 輪到 AI 對手：使用白方塊取代本回合方塊...'
       : aiPieceToDrop === null
         ? '🤖 輪到 AI 對手：正在將方塊存入 HOLD...'
         : aiMove.useHold

@@ -95,7 +95,7 @@ export const PIECE_META: Record<PieceType, PieceMeta> = {
   J: { name: 'J-Mino', shortLabel: 'J', color: '#3352b8', highlight: '#7d98f0', border: '#1d327a' },
   L: { name: 'L-Mino', shortLabel: 'L', color: '#f2871d', highlight: '#ffc27d', border: '#b85a06' },
   W: {
-    name: '白ミノ (1×1 補洞)',
+    name: '白方塊 (1×1 補洞)',
     shortLabel: '白',
     color: '#f5f7fc',
     highlight: '#ffffff',
@@ -103,7 +103,7 @@ export const PIECE_META: Record<PieceType, PieceMeta> = {
     isWhite: true,
   },
   OJL: {
-    name: 'オジャマ・L型',
+    name: '干擾・L型',
     shortLabel: '黑L',
     color: '#22242a',
     highlight: '#595f6e',
@@ -111,7 +111,7 @@ export const PIECE_META: Record<PieceType, PieceMeta> = {
     isOjama: true,
   },
   OJJ: {
-    name: 'オジャマ・J型',
+    name: '干擾・J型',
     shortLabel: '黑J',
     color: '#22242a',
     highlight: '#595f6e',
@@ -119,7 +119,7 @@ export const PIECE_META: Record<PieceType, PieceMeta> = {
     isOjama: true,
   },
   OJS: {
-    name: 'オジャマ・S型',
+    name: '干擾・S型',
     shortLabel: '黑S',
     color: '#22242a',
     highlight: '#595f6e',
@@ -127,7 +127,7 @@ export const PIECE_META: Record<PieceType, PieceMeta> = {
     isOjama: true,
   },
   OJZ: {
-    name: 'オジャマ・Z型',
+    name: '干擾・Z型',
     shortLabel: '黑Z',
     color: '#22242a',
     highlight: '#595f6e',

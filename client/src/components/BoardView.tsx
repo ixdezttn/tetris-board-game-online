@@ -29,6 +29,7 @@ interface BoardViewProps {
   hoverCol?: number | null;
   onHoverCol?: (col: number) => void;
   onClickCol?: (col: number) => void;
+  onDoubleClickCol?: (col: number) => void;
   onRightClick?: () => void;
   compact?: boolean;
 }
@@ -60,6 +61,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
   hoverCol = null,
   onHoverCol,
   onClickCol,
+  onDoubleClickCol,
   onRightClick,
   compact = false,
 }) => {
@@ -125,6 +127,7 @@ export const BoardView: React.FC<BoardViewProps> = ({
                   }`}
                   onMouseEnter={() => interactive && onHoverCol?.(col)}
                   onClick={() => interactive && onClickCol?.(col)}
+                  onDoubleClick={() => interactive && onDoubleClickCol?.(col)}
                 >
                   {isStar && (
                     <div className="star-marker">
